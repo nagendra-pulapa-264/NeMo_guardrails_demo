@@ -96,7 +96,8 @@ def sanitize_dataframe(df: pd.DataFrame, policy: SqlPolicy) -> tuple[pd.DataFram
         if policy.is_column_masked(_base_name(col)):
             df[col] = df[col].map(_mask_value)
             report["masked_columns"].append(str(col))
-        elif df[col].dtype == object:
+        # pandas 3 stores text as the "str" dtype, not object: check both.
+        elif pd.api.types.is_object_dtype(df[col]) or pd.api.types.is_string_dtype(df[col]):
             found: set[str] = set()
 
             def m(v: object) -> object:

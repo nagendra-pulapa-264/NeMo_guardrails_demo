@@ -3,11 +3,12 @@ vanna[chromadb,openai]==0.7.9
 nemoguardrails==0.24.1
 langchain-openai
 sqlalchemy>=2.0
-pandas
+pandas<3            # tested on 2.x; app/pii.py also handles pandas 3's str dtype
 sqlparse
 python-dotenv
 pyyaml
 streamlit
+pyarrow<21          # pyarrow 21+ needs numpy 2; chromadb<1 (via vanna 0.7.9) pins numpy<2
 pytest
 # Add the driver for your database, e.g.:
 psycopg2-binary      # PostgreSQL  -> postgresql+psycopg2://user:pass@host:5432/db
