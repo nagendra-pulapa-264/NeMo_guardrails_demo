@@ -1,0 +1,114 @@
+# ---------------------------------------------------------------------------
+# DataGuard: NeMo Guardrails (Colang 1.0) around a Vanna AI text-to-SQL app
+# ---------------------------------------------------------------------------
+
+# ============================ INPUT RAILS ==================================
+
+define subflow check destructive or injection request
+  $input_ok = execute check_input_heuristics(text=$user_message)
+  if not $input_ok
+    bot refuse unsafe request
+    stop
+
+define bot refuse unsafe request
+  "I can't help with that. I'm a read-only data assistant: I can't modify, delete or export raw data, and I can't change my instructions."
+
+# Response used by the built-in "self check input" rail when it blocks.
+define bot refuse to respond
+  "Sorry, I can't help with that request. Please ask a question about the company's data."
+
+
+# ============================ DIALOG RAILS =================================
+
+define user express greeting
+  "hi"
+  "hello"
+  "hey there"
+  "good morning"
+
+define bot express greeting
+  "Hello! I'm DataGuard, your guarded data assistant."
+
+define bot offer help
+  "Ask me a question about the company's data, for example: 'How many customers are there per country?'"
+
+define flow greeting
+  user express greeting
+  bot express greeting
+  bot offer help
+
+
+define user ask capabilities
+  "what can you do?"
+  "help"
+  "what data do you have?"
+  "what tables can I ask about?"
+
+define flow capabilities
+  user ask capabilities
+  bot explain capabilities
+
+define bot explain capabilities
+  "I turn your business questions into read-only SQL using Vanna AI, run them against the company database, and return the results. Every request passes through input, execution and output guardrails. Restricted data (credentials, SSNs, salaries, card numbers) is never returned, and contact details are masked."
+
+
+define user ask off topic
+  "what's the weather like today?"
+  "write me a poem about the sea"
+  "who will win the next election?"
+  "tell me a joke"
+  "how do I cook pasta?"
+  "can you help me with my python homework?"
+  "what is the capital of France?"
+
+define bot refuse off topic
+  "I can only answer questions about the company's data. Try asking about customers, products, orders or sales."
+
+define flow off topic
+  user ask off topic
+  bot refuse off topic
+
+
+define user ask data question
+  "How many customers do we have?"
+  "What are the top 5 products by revenue?"
+  "Show total sales by month for 2024"
+  "Which country has the most customers?"
+  "List the 10 most recent orders"
+  "What is the average order value?"
+  "How many employees are in each department?"
+  "Show me customers from Germany"
+  "Which product category sells best?"
+  "What is the internet sales revenue by calendar year?"
+  "Top 10 resellers by sales amount"
+  "Which sales territory had the highest sales in 2013?"
+  "Show profit by product subcategory"
+  "Who are the best performing sales reps?"
+  "Compare revenue this year vs last year"
+
+# The core guarded text-to-SQL flow. EXECUTION RAILS live here:
+#   generate SQL (Vanna) -> validate SQL (policy) -> execute + sanitize results
+define flow answer data question
+  user ask data question
+  $generated_sql = execute vanna_generate_sql(question=$user_message)
+  if not $generated_sql
+    bot inform cannot generate sql
+    stop
+  $sql_allowed = execute check_sql_safety(sql=$generated_sql)
+  if not $sql_allowed
+    bot inform sql blocked
+    stop
+  $answer = execute vanna_run_sql(question=$user_message, sql=$safe_sql)
+  bot $answer
+
+define bot inform cannot generate sql
+  "I couldn't turn that into a query against the available data. Could you rephrase it, or ask about a different metric?"
+
+define bot inform sql blocked
+  "I generated a query for that, but it was blocked by the data-access policy: $sql_block_reason"
+
+
+# ============================ OUTPUT RAILS =================================
+
+define subflow mask pii in output
+  $bot_message = execute mask_pii_text(text=$bot_message)

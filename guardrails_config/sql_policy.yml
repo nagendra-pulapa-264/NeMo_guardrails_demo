@@ -1,0 +1,30 @@
+# Deterministic SQL execution policy enforced by the NeMo "execution rail"
+# (app/sql_guard.py) and by the PII masking output rail (app/pii.py).
+# Names are case-insensitive. Edit these lists to match YOUR database.
+
+# Tables the assistant may never read (also hidden from Vanna's training).
+blocked_tables:
+  - user_accounts
+  - audit_log
+
+# Columns that may never be selected, filtered on, or returned.
+# Use "column" to block it in every table, or "table.column" for one table.
+# Also hidden from Vanna's training so the LLM never learns they exist.
+blocked_columns:
+  - ssn
+  - password
+  - password_hash
+  - salary
+  - credit_card_number
+
+# Columns that may be queried, but whose values are masked in results.
+masked_columns:
+  - email
+  - phone
+
+# Hard cap on rows returned to the user.
+max_rows: 200
+
+# Only these statement types may run. Keep this to SELECT for a read-only assistant.
+allowed_statements:
+  - SELECT

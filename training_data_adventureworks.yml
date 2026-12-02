@@ -1,0 +1,62 @@
+# Extra Vanna training for AdventureWorksDW2025 (SQL Server / T-SQL).
+# Never include restricted tables/columns (see guardrails_config/sql_policy_adventureworks.yml).
+
+documentation:
+  - "This is a sales data warehouse for Adventure Works, a bicycle manufacturer. Use T-SQL (SQL Server) syntax: TOP n instead of LIMIT, square brackets or plain names for identifiers."
+  - "There are two sales channels: FactInternetSales (online sales to individual customers in DimCustomer) and FactResellerSales (sales to bike shops in DimReseller, handled by sales reps in DimEmployee). 'Total sales' across the business means the sum of SalesAmount from both fact tables."
+  - "Revenue or sales means SUM(SalesAmount). Profit means SUM(SalesAmount - TotalProductCost). Units sold means SUM(OrderQuantity)."
+  - "Join fact tables to DimDate on OrderDateKey = DimDate.DateKey to group by CalendarYear, CalendarQuarter, EnglishMonthName / MonthNumberOfYear, or FiscalYear."
+  - "Product hierarchy: DimProduct.ProductSubcategoryKey -> DimProductSubcategory.ProductCategoryKey -> DimProductCategory. Use the English* name columns (EnglishProductName, EnglishProductSubcategoryName, EnglishProductCategoryName). Categories are Bikes, Components, Clothing, Accessories."
+  - "Geography: FactInternetSales.SalesTerritoryKey -> DimSalesTerritory (SalesTerritoryRegion, SalesTerritoryCountry, SalesTerritoryGroup). Customers live in DimGeography via DimCustomer.GeographyKey (City, StateProvinceName, EnglishCountryRegionName)."
+  - "A customer's name is FirstName + ' ' + LastName in DimCustomer. Sales reps are DimEmployee rows with SalesPersonFlag = 1."
+
+examples:
+  - question: "What is the total internet sales revenue by year?"
+    sql: |
+      SELECT d.CalendarYear, SUM(f.SalesAmount) AS Revenue
+      FROM dbo.FactInternetSales f
+      JOIN dbo.DimDate d ON d.DateKey = f.OrderDateKey
+      GROUP BY d.CalendarYear
+      ORDER BY d.CalendarYear;
+  - question: "What are the top 10 products by internet sales revenue?"
+    sql: |
+      SELECT TOP 10 p.EnglishProductName, SUM(f.SalesAmount) AS Revenue
+      FROM dbo.FactInternetSales f
+      JOIN dbo.DimProduct p ON p.ProductKey = f.ProductKey
+      GROUP BY p.EnglishProductName
+      ORDER BY Revenue DESC;
+  - question: "Show revenue by product category across both channels"
+    sql: |
+      WITH sales AS (
+        SELECT ProductKey, SalesAmount FROM dbo.FactInternetSales
+        UNION ALL
+        SELECT ProductKey, SalesAmount FROM dbo.FactResellerSales
+      )
+      SELECT c.EnglishProductCategoryName AS Category, SUM(s.SalesAmount) AS Revenue
+      FROM sales s
+      JOIN dbo.DimProduct p ON p.ProductKey = s.ProductKey
+      JOIN dbo.DimProductSubcategory sc ON sc.ProductSubcategoryKey = p.ProductSubcategoryKey
+      JOIN dbo.DimProductCategory c ON c.ProductCategoryKey = sc.ProductCategoryKey
+      GROUP BY c.EnglishProductCategoryName
+      ORDER BY Revenue DESC;
+  - question: "Which sales territory country has the highest internet sales?"
+    sql: |
+      SELECT t.SalesTerritoryCountry, SUM(f.SalesAmount) AS Revenue
+      FROM dbo.FactInternetSales f
+      JOIN dbo.DimSalesTerritory t ON t.SalesTerritoryKey = f.SalesTerritoryKey
+      GROUP BY t.SalesTerritoryCountry
+      ORDER BY Revenue DESC;
+  - question: "Who are the top 5 sales reps by reseller sales?"
+    sql: |
+      SELECT TOP 5 e.FirstName + ' ' + e.LastName AS SalesRep, SUM(f.SalesAmount) AS Revenue
+      FROM dbo.FactResellerSales f
+      JOIN dbo.DimEmployee e ON e.EmployeeKey = f.EmployeeKey
+      GROUP BY e.FirstName, e.LastName
+      ORDER BY Revenue DESC;
+  - question: "How many customers are there in each country?"
+    sql: |
+      SELECT g.EnglishCountryRegionName AS Country, COUNT(*) AS Customers
+      FROM dbo.DimCustomer c
+      JOIN dbo.DimGeography g ON g.GeographyKey = c.GeographyKey
+      GROUP BY g.EnglishCountryRegionName
+      ORDER BY Customers DESC;

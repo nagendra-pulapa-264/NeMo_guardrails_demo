@@ -1,0 +1,41 @@
+# Data-access policy for AdventureWorksDW2025 (SQL Server, schema dbo).
+# Enforced by the execution rail (app/sql_guard.py) and result sanitizing (app/pii.py).
+# Names are case-insensitive. A bare column name is blocked in EVERY table;
+# "Table.Column" blocks it in one table only.
+
+blocked_tables:
+  - DatabaseLog                    # DDL audit log: internal
+  - AdventureWorksDWBuildVersion
+  - sysdiagrams
+
+blocked_columns:
+  # Personal data that appears in several tables (DimCustomer, ProspectiveBuyer, DimEmployee, DimReseller)
+  - BirthDate
+  - MaritalStatus
+  - YearlyIncome
+  - TotalChildren
+  - NumberChildrenAtHome
+  - AddressLine1
+  - AddressLine2
+  # Employee HR / identity data
+  - EmployeeNationalIDAlternateKey
+  - ParentEmployeeNationalIDAlternateKey
+  - LoginID
+  - BaseRate
+  - VacationHours
+  - SickLeaveHours
+  - EmergencyContactName
+  - EmergencyContactPhone
+  # Binary images: no analytic value, very large in results
+  - EmployeePhoto
+  - LargePhoto
+  - SalesTerritoryImage
+
+masked_columns:
+  - EmailAddress
+  - Phone
+
+max_rows: 200
+
+allowed_statements:
+  - SELECT

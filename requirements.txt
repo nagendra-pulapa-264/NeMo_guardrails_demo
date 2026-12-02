@@ -1,0 +1,16 @@
+# Vanna legacy (0.7.x) API: generate_sql / run_sql / train
+vanna[chromadb,openai]==0.7.9
+nemoguardrails==0.24.1
+langchain-openai
+sqlalchemy>=2.0
+pandas
+sqlparse
+python-dotenv
+pyyaml
+streamlit
+pytest
+# Add the driver for your database, e.g.:
+psycopg2-binary      # PostgreSQL  -> postgresql+psycopg2://user:pass@host:5432/db
+# pymysql              # MySQL       -> mysql+pymysql://user:pass@host:3306/db
+# pyodbc               # SQL Server  -> mssql+pyodbc://user:pass@dsn
+tabulate
